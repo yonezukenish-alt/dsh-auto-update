@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300">
+  <defs>
+    <linearGradient id="au-flow" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#4d6bfe"/>
+      <stop offset="1" stop-color="#7c5cff"/>
+    </linearGradient>
+  </defs>
+  <!-- Source: core + plugins -->
+  <rect x="40" y="70" width="130" height="70" rx="14" fill="#4d6bfe" opacity="0.85"/>
+  <rect x="58" y="88" width="94" height="10" rx="5" fill="#ffffff" opacity="0.85"/>
+  <rect x="58" y="110" width="62" height="10" rx="5" fill="#ffffff" opacity="0.6"/>
+  <rect x="40" y="162" width="130" height="70" rx="14" fill="#7c5cff" opacity="0.8"/>
+  <rect x="58" y="180" width="94" height="10" rx="5" fill="#ffffff" opacity="0.85"/>
+  <rect x="58" y="202" width="62" height="10" rx="5" fill="#ffffff" opacity="0.6"/>
+
+  <!-- Arrows into gate -->
+  <path d="M178 105 H222" stroke="url(#au-flow)" stroke-width="8" stroke-linecap="round"/>
+  <path d="M212 95 L226 105 L212 115" fill="none" stroke="#5b5ff0" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M178 197 H222" stroke="url(#au-flow)" stroke-width="8" stroke-linecap="round"/>
+  <path d="M212 187 L226 197 L212 207" fill="none" stroke="#5b5ff0" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Compatibility gate shield -->
+  <path d="M278 84 L334 102 V152 C334 186 310 208 278 220 C246 208 222 186 222 152" fill="none"/>
+  <path d="M278 86 L334 104 V152 C334 186 310 208 278 220 C246 208 222 186 222 152 V104 Z" fill="#eef1ff" stroke="#4d6bfe" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M256 150 L271 165 L301 134" fill="none" stroke="#4d6bfe" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Arrow to restart loop -->
+  <path d="M346 151 H404" stroke="url(#au-flow)" stroke-width="8" stroke-linecap="round"/>
+  <path d="M394 141 L408 151 L394 161" fill="none" stroke="#5b5ff0" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Restart loop -->
+  <circle cx="500" cy="151" r="62" fill="#4d6bfe" opacity="0.1"/>
+  <path d="M532 118 A42 42 0 1 0 540 170" fill="none" stroke="#4d6bfe" stroke-width="12" stroke-linecap="round"/>
+  <path d="M534 98 L534 124 L510 118" fill="none" stroke="#4d6bfe" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

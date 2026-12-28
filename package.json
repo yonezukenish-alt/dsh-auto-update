@@ -1,0 +1,45 @@
+{
+  "name": "dsh-auto-update",
+  "version": "1.2.0",
+  "description": "Unattended DSH Desktop auto-update for core and plugins with compatibility gating and in-app restart notices (Windows).",
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "auto-update",
+    "desktop",
+    "updater"
+  ],
+  "license": "MIT",
+  "icon": "./icon.svg",
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "engines": {
+    "dsh": ">=0.3.0-rc.5"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": ["@deepseek-ai/dsh-client-ui-layout"]
+    }
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "update-dsh.mjs",
+    "preset-check.mjs",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg"
+  ]
+}

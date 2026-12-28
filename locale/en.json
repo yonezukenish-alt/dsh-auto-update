@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Auto update",
+    "description": "Windows desktop only. Checks the core feed and pinned npm packages about 4 seconds after startup. Installs compatible updates without confirmation and defers risky core upgrades. Save drafts during the 10-second in-app restart warning. No Windows notifications.",
+    "detail": "docs/DETAIL.md"
+  }
+}
