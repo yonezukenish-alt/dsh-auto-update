@@ -1,7 +1,14 @@
 {
   "name": "dsh-auto-update",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "Unattended DSH Desktop auto-update for core and plugins with compatibility gating and in-app restart notices (Windows).",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yonezukenish-alt/dsh-auto-update.git"
+  },
+  "scripts": {
+    "test": "node --test tests/updater.test.mjs"
+  },
   "keywords": [
     "dsh-plugin",
     "deepseek-harness",
@@ -37,6 +44,8 @@
     "client.js",
     "update-dsh.mjs",
     "preset-check.mjs",
+    "profile-paths.mjs",
+    "assets/icon-180.png",
     "cordis.patch.yml",
     "locale/*.json",
     "docs",

@@ -23,7 +23,7 @@
 
 ## 数据与控制
 
-检查时向 npm 注册表查询包名，向桌面更新源发送生成的设备标识和版本。刚发布的版本也可立即安装。日志、状态、备份（最近 10 份）和安装包存放在 `%LOCALAPPDATA%\dsh-auto-update`（其他 profile 使用其下的 `profiles/<名称>/`）。非默认的 `DSH_HOME` 会跳过启动检查，手动运行的状态单独存放在 `homes/<hash>/`，不会写入真实桌面的状态目录。
+检查时向 npm 注册表查询包名，向桌面更新源发送生成的设备标识和版本。刚发布的版本也可立即安装。日志、状态、备份（最近 10 份）和安装包存放在 `%LOCALAPPDATA%\dsh-auto-update`（其他 profile 使用其下的 `profiles/<名称>/`）。自定义 `DSH_HOME` 或位于 `<DSH_HOME>/profiles/<名称>` 以外的配置目录会跳过启动检查。手动运行的状态分别保存在 `homes/<hash>/` 和 `external/<hash>/`。同一安装目录仍共用更新锁。
 
 - 启动 DSH 前设置环境变量 `DSH_SKIP_UPDATE_CHECK=1`，可让本次启动跳过自动检查。
 - 用 `ELECTRON_RUN_AS_NODE=1` 配合 DSH 主程序运行 `update-dsh.mjs --dry-run` 可只预览计划而不实际改动。

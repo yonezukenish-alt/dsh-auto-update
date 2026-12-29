@@ -1,28 +1,12 @@
 import { spawn } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import fs from 'node:fs';
-import os from 'node:os';
+import { profilePaths } from './profile-paths.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SCRIPT_PATH = fileURLToPath(new URL('./update-dsh.mjs', import.meta.url));
 const BUNDLE_DIR = path.dirname(SCRIPT_PATH);
-// Desktop host argv: .../dsh-desktop-host/lib/index.js <runtimeDir> <profileDir> (flags like --expose-internals may precede it).
-const hostIdx = process.argv.findIndex(arg => /[\\/]dsh-desktop-host[\\/]lib[\\/]index\.js$/i.test(arg));
-const hostProfile = hostIdx >= 0 && process.argv[hostIdx + 2];
-const DEFAULT_DSH_HOME = path.resolve(path.join(os.homedir(), '.dsh'));
-const DSH_HOME = path.resolve(process.env.DSH_HOME || DEFAULT_DSH_HOME);
-// Throwaway/custom homes (probes, A/B tests, isolated runs) must never share state with the real desktop.
-const ISOLATED_HOME = DSH_HOME.toLowerCase() !== DEFAULT_DSH_HOME.toLowerCase();
-// A relaunched desktop may inherit an earlier worker's environment.
-const PROFILE_DIR = path.resolve(hostProfile || process.env.DSH_PROFILE_DIR ||
-  path.join(DSH_HOME, 'profiles', process.env.DSH_PROFILE || 'desktop'));
-const PROFILE_NAME = path.basename(PROFILE_DIR) || 'desktop';
-const STATE_BASE = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'dsh-auto-update');
-const HOME_SCOPE = ISOLATED_HOME ? createHash('sha256').update(DSH_HOME.toLowerCase()).digest('hex').slice(0, 12) : '';
-const STATE_DIR = ISOLATED_HOME
-  ? path.join(STATE_BASE, 'homes', HOME_SCOPE, PROFILE_NAME.toLowerCase() === 'desktop' ? 'desktop' : PROFILE_NAME)
-  : PROFILE_NAME.toLowerCase() === 'desktop' ? STATE_BASE : path.join(STATE_BASE, 'profiles', PROFILE_NAME);
+const { profileDir: PROFILE_DIR, stateBase: STATE_BASE, stateDir: STATE_DIR, isolated } = profilePaths();
 const STATUS_FILE = path.join(STATE_DIR, 'status.json');
 const READY_FILE = path.join(STATE_DIR, 'ready.json');
 const STATUS_ROUTE = '/api/dsh-auto-update/status';
@@ -93,12 +77,12 @@ export function apply(ctx) {
     },
   }), 'dsh-auto-update: status route');
 
-  if (launched || process.env.DSH_SKIP_UPDATE_CHECK === '1') return;
+  if (launched || isolated || process.env.DSH_SKIP_UPDATE_CHECK === '1') return;
   ctx.effect(() => {
     const timer = setTimeout(() => {
       if (launched) return;
       try {
-        if (ISOLATED_HOME || !fs.existsSync(path.join(PROFILE_DIR, 'package.json'))) return;
+        if (!fs.existsSync(path.join(PROFILE_DIR, 'package.json'))) return;
         const launcher = resolveLauncher();
         if (!launcher) return;
         const env = { ...process.env, DSH_PROFILE_DIR: PROFILE_DIR };

@@ -27,7 +27,7 @@ Once listed in the market, search **Auto update** and install. Or install direct
 github:yonezukenish-alt/dsh-auto-update
 ```
 
-Replace `yonezukenish-alt` with the publisher's GitHub account. Restart DSH once after installing; checks start about 4 seconds after each launch.
+Use this identifier as written. Restart DSH once after installing. Checks start about 4 seconds after each launch.
 
 ## Command-line check
 
@@ -58,7 +58,7 @@ Remove-Item Env:\ELECTRON_RUN_AS_NODE
 
 Profiles sharing a desktop installation take turns updating it. For two minutes after an automatic restart, startup checks defer further changes. The compatibility check covers the active profile.
 
-A non-default `DSH_HOME` is treated as an isolated/probe environment: automatic startup checks are skipped, and manual runs keep their state under `homes/<hash>/` instead of the real desktop's folder, so they can never raise banners or overwrite locks in the normal desktop UI.
+Automatic checks are skipped for custom `DSH_HOME` directories and profiles outside `<DSH_HOME>/profiles/<name>`. Manual checks use `homes/<hash>/` or `external/<hash>/` for their logs, backups and banners. The installation lock is shared. To preview without installing or restarting, use `--dry-run`. Add `--no-restart` to preview which plugins can run on the current core alone.
 
 ## License
 
@@ -75,6 +75,7 @@ MIT
 - **兼容检查**：插件候选版本须同时兼容当前和计划安装的核心。跨主版本或 0.x 跨次版本时，已启用插件不兼容、会话插件缺少明确支持范围都会暂缓核心更新。非法范围也会阻止升级。其他兼容插件照常更新。
 - **精确豁免**：未跨上述边界时，普通插件的范围不匹配可按精确版本写入 `compatibility.json`。会话插件不兼容仍会暂缓，只有特定本地预设在 0.4.x 内通过基线校验后可例外。
 - **插件更新**：只查精确版本依赖，跳过 `link:`、`file:`、Git 等来源。内置 pnpm 11 逐包安装，允许安装刚发布的版本。安装失败冷却 24 小时，核心下载或安装失败冷却 6 小时。
+- **预览**：运行 `update-dsh.mjs --dry-run` 只查看计划。加上 `--no-restart` 可预览保留当前核心时能更新的插件。单独使用 `--no-restart` 会实际安装插件。
 - **联网范围**：向 npm 注册表查询包名，向桌面更新源发送生成的设备标识和版本。请只使用信任的插件。
-- **安装方式**：上架后可在市场搜索“自动更新”安装，或在插件管理里添加 `github:yonezukenish-alt/dsh-auto-update`，把 `yonezukenish-alt` 换成发布者的 GitHub 用户名。安装后重启一次 DSH 生效。
-- **数据位置**：`%LOCALAPPDATA%\dsh-auto-update` 下有日志、备份（保留 10 份）和安装包；非 desktop 使用其下的 `profiles/<名称>/`。找不到独立 Node 时会在基础目录的 `runtime/` 缓存内置 Node。共用一个安装目录的 profile 互斥更新，兼容检查只覆盖当前 profile。自动重启后两分钟内再次启动会推迟写入。非默认的 `DSH_HOME` 视为隔离/探针环境：跳过启动自动检查，手动运行的状态也单独放在 `homes/<hash>/` 下，不会往真实桌面的状态目录写横幅或锁。可在设置中停用插件，或设置 `DSH_SKIP_UPDATE_CHECK=1` 后启动。
+- **安装方式**：上架后可在市场搜索“自动更新”安装，或在插件管理里添加 `github:yonezukenish-alt/dsh-auto-update`。安装后重启一次 DSH 生效。
+- **数据位置**：`%LOCALAPPDATA%\dsh-auto-update` 下有日志、备份（保留 10 份）和安装包；非 desktop 使用其下的 `profiles/<名称>/`。找不到独立 Node 时会在基础目录的 `runtime/` 缓存内置 Node。共用一个安装目录的 profile 互斥更新，兼容检查只覆盖当前 profile。自动重启后两分钟内再次启动会推迟写入。自定义 `DSH_HOME` 或位于 `<DSH_HOME>/profiles/<名称>` 以外的配置目录会跳过启动检查。手动检查的日志、备份和提示分别存入 `homes/<hash>/` 或 `external/<hash>/`，同一安装目录仍共用更新锁。可在设置中停用插件，或设置 `DSH_SKIP_UPDATE_CHECK=1` 后启动。

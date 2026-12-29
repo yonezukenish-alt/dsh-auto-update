@@ -1,9 +1,21 @@
 import fs from 'node:fs';
-import os from 'node:os';
+import { profilePaths } from './profile-paths.mjs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawn, execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
+
+const args = process.argv.slice(2);
+const DRY_RUN = args.includes('--dry-run');
+const NO_RESTART = args.includes('--no-restart');
+const trigger = (args.find(a => a.startsWith('--trigger=')) || '--trigger=manual').slice('--trigger='.length);
+
+// A misspelled preview flag must never turn into a live install.
+if (args.some(arg => !['--dry-run', '--no-restart'].includes(arg) && !/^--trigger=[a-z0-9_-]+$/i.test(arg)) ||
+    args.filter(arg => arg.startsWith('--trigger=')).length > 1) {
+  console.error('Usage: update-dsh.mjs [--dry-run] [--no-restart] [--trigger=name]');
+  process.exit(2);
+}
 
 if (process.platform !== 'win32') {
   console.log('skipped: only Windows desktop (NSIS) is supported');
@@ -70,22 +82,12 @@ const FEED_ARCH = new URL(FEED_URL).pathname.match(/\/win-(x64|arm64|ia32)\//i)?
 const FEED_CHANNEL = path.basename(FEED_URL, '.yml');
 const semver = loadSemver(DSH_DIR);
 
-const DEFAULT_DSH_HOME = path.resolve(path.join(os.homedir(), '.dsh'));
-const DSH_HOME = path.resolve(process.env.DSH_HOME || DEFAULT_DSH_HOME);
-const ISOLATED_HOME = DSH_HOME.toLowerCase() !== DEFAULT_DSH_HOME.toLowerCase();
-const PROFILE_DIR = path.resolve(process.env.DSH_PROFILE_DIR ||
-  path.join(DSH_HOME, 'profiles', process.env.DSH_PROFILE || 'desktop'));
-const PROFILE_NAME = path.basename(PROFILE_DIR) || 'desktop';
+const { profileDir: PROFILE_DIR, stateBase: STATE_BASE, stateDir: STATE_DIR, isolated } = profilePaths();
 // Use DSH's bundled pnpm (11.x) via Electron-as-Node, matching dsh-desktop-host's packageManager config.
 const PNPM_MJS = path.join(DSH_DIR, 'resources', 'runtime', 'primary-runtime', 'dependencies', 'pnpm', 'bin', 'pnpm.mjs');
 const NODE_BIN_DIR = path.join(DSH_DIR, 'resources', 'runtime', 'bin');
 const NPM_REGISTRY = (process.env.DSH_AUTO_UPDATE_REGISTRY || 'https://registry.npmjs.org').replace(/\/+$/, '') + '/';
 
-const STATE_BASE = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'dsh-auto-update');
-const HOME_SCOPE = ISOLATED_HOME ? crypto.createHash('sha256').update(DSH_HOME.toLowerCase()).digest('hex').slice(0, 12) : '';
-const STATE_DIR = ISOLATED_HOME
-  ? path.join(STATE_BASE, 'homes', HOME_SCOPE, PROFILE_NAME.toLowerCase() === 'desktop' ? 'desktop' : PROFILE_NAME)
-  : PROFILE_NAME.toLowerCase() === 'desktop' ? STATE_BASE : path.join(STATE_BASE, 'profiles', PROFILE_NAME);
 const RUN_ID = crypto.randomUUID();
 const PACKAGE_FILE = path.join(PROFILE_DIR, 'package.json');
 const COMPAT_FILE = path.join(PROFILE_DIR, 'compatibility.json');
@@ -107,10 +109,10 @@ const PLUGIN_FAIL_COOLDOWN = 24 * 3600 * 1000;
 const CORE_FAIL_COOLDOWN = 6 * 3600 * 1000;
 const LOCK_STALE_MS = 15 * 60 * 1000;
 
-const args = process.argv.slice(2);
-const DRY_RUN = args.includes('--dry-run');
-const NO_RESTART = args.includes('--no-restart');
-const trigger = (args.find(a => a.startsWith('--trigger=')) || '--trigger=manual').slice('--trigger='.length);
+if (trigger === 'startup' && isolated) {
+  console.log('skipped: isolated profile');
+  process.exit(0);
+}
 
 if (!DRY_RUN) for (const d of [STATE_DIR, LOG_DIR, BACKUP_DIR, DOWNLOAD_DIR]) fs.mkdirSync(d, { recursive: true });
 
@@ -589,8 +591,10 @@ async function installPlugin(name, version) {
 
 async function stopDsh() {
   for (const pid of desktopPids(true)) {
+    // Closing the desktop can already have stopped its helpers.
+    if (!pidAlive(pid)) continue;
     try { execFileSync('taskkill', ['/PID', String(pid), '/F'], { stdio: 'ignore', windowsHide: true, timeout: 30000 }); }
-    catch (e) { log(`taskkill: ${e.message}`); }
+    catch (e) { if (pidAlive(pid)) log(`taskkill: ${e.message}`); }
   }
   for (let i = 0; i < 30 && desktopPids().length; i++) await sleep(1000);
   if (desktopPids().length) throw new Error('DSH 未退出，已中止安装，避免覆盖运行中的文件');
@@ -642,6 +646,10 @@ function recentRestart(at, now) {
 
 async function run() {
   if (!fs.existsSync(PACKAGE_FILE)) throw new Error('找不到 profile 的 package.json：' + PROFILE_DIR);
+  // Skip network requests as well as writes during the restart cooldown.
+  if (!DRY_RUN && trigger === 'startup' && recentRestart(readJsonSafe(RESTART_FILE)?.at, Date.now())) {
+    return log('recent automatic restart; deferring further changes until next launch');
+  }
   const now = Date.now();
   const state = loadState();
   log(`=== start trigger=${trigger} pid=${process.pid} dryRun=${DRY_RUN} noRestart=${NO_RESTART} profile=${PROFILE_DIR} ===`);
@@ -714,10 +722,6 @@ async function run() {
       corePlan = null;
     }
   }
-  // Keep checking on startup, but don't chain automatic restarts after a delayed launch.
-  if (!DRY_RUN && trigger === 'startup' && recentRestart(readJsonSafe(RESTART_FILE)?.at, Date.now())) {
-    return log('recent automatic restart; deferring further changes until next launch');
-  }
   if (corePlan && !DRY_RUN && !NO_RESTART &&
       fs.realpathSync(process.execPath).toLowerCase().startsWith(fs.realpathSync(DSH_DIR).toLowerCase() + path.sep)) {
     warnings.push('更新器正在使用安装目录内的运行时，暂缓核心升级');
@@ -753,7 +757,7 @@ async function run() {
     }
   }
 
-  const effectiveCoreVersion = NO_RESTART && !DRY_RUN ? currentVersion : corePlan || currentVersion;
+  const effectiveCoreVersion = NO_RESTART ? currentVersion : corePlan || currentVersion;
   const pluginCandidates = [], skippedIncompatible = [];
   for (const { name, latest, manifest } of updates) {
     const from = deps[name];
@@ -773,7 +777,7 @@ async function run() {
   };
   log('PLAN ' + JSON.stringify({ currentVersion, feedVersion, corePlan, coreBlockedBy, pluginCandidates, skippedIncompatible }));
   if (DRY_RUN) {
-    if (corePlan) {
+    if (corePlan && !NO_RESTART) {
       const existing = readJsonSafe(COMPAT_FILE);
       summary.coreAdaptations = grantsFor(pkg, corePlan).filter(key =>
         !existing?.[key]?.includes?.(corePlan) && !pluginCandidates.some(c => key.startsWith(c.name + '@')));
@@ -849,6 +853,7 @@ async function run() {
           warnings.push('安装后兼容检查未通过，暂缓核心升级：' + riskLabel(summary.coreBlockedBy));
           installCoreNow = false;
           summary.corePlan = null;
+          summary.effectiveCoreVersion = currentVersion;
         } else {
           summary.coreAdaptations = await grantCompatibility(saved, corePlan);
           log('exact grants for ' + corePlan + ': ' + summary.coreAdaptations.join(', '));

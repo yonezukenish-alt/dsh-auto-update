@@ -23,7 +23,7 @@ Checks for DSH Desktop core and plugin updates shortly after startup and install
 
 ## Data and controls
 
-Checks send package names to the npm registry and a generated device ID and version to the desktop feed. New releases can install immediately. Logs, state, backups (last 10) and installers are stored in `%LOCALAPPDATA%\dsh-auto-update` (other profiles: `profiles/<name>/` underneath). A non-default `DSH_HOME` skips startup checks and stores manual-run state under `homes/<hash>/`, never in the real desktop's state folder.
+Checks send package names to the npm registry and a generated device ID and version to the desktop feed. New releases can install immediately. Logs, state, backups (last 10) and installers are stored in `%LOCALAPPDATA%\dsh-auto-update` (other profiles: `profiles/<name>/` underneath). Custom homes and profiles outside `<DSH_HOME>/profiles/<name>` skip automatic checks. Manual runs store their state under `homes/<hash>/` and `external/<hash>/` respectively. The installation lock remains shared.
 
 - Set environment variable `DSH_SKIP_UPDATE_CHECK=1` before launching DSH to skip automatic checks for that session.
 - Run `update-dsh.mjs --dry-run` with `ELECTRON_RUN_AS_NODE=1` on the DSH executable to preview planned actions without changing anything.
