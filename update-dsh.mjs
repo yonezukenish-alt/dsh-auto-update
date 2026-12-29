@@ -70,8 +70,11 @@ const FEED_ARCH = new URL(FEED_URL).pathname.match(/\/win-(x64|arm64|ia32)\//i)?
 const FEED_CHANNEL = path.basename(FEED_URL, '.yml');
 const semver = loadSemver(DSH_DIR);
 
+const DEFAULT_DSH_HOME = path.resolve(path.join(os.homedir(), '.dsh'));
+const DSH_HOME = path.resolve(process.env.DSH_HOME || DEFAULT_DSH_HOME);
+const ISOLATED_HOME = DSH_HOME.toLowerCase() !== DEFAULT_DSH_HOME.toLowerCase();
 const PROFILE_DIR = path.resolve(process.env.DSH_PROFILE_DIR ||
-  path.join(process.env.DSH_HOME || path.join(os.homedir(), '.dsh'), 'profiles', process.env.DSH_PROFILE || 'desktop'));
+  path.join(DSH_HOME, 'profiles', process.env.DSH_PROFILE || 'desktop'));
 const PROFILE_NAME = path.basename(PROFILE_DIR) || 'desktop';
 // Use DSH's bundled pnpm (11.x) via Electron-as-Node, matching dsh-desktop-host's packageManager config.
 const PNPM_MJS = path.join(DSH_DIR, 'resources', 'runtime', 'primary-runtime', 'dependencies', 'pnpm', 'bin', 'pnpm.mjs');
@@ -79,7 +82,10 @@ const NODE_BIN_DIR = path.join(DSH_DIR, 'resources', 'runtime', 'bin');
 const NPM_REGISTRY = (process.env.DSH_AUTO_UPDATE_REGISTRY || 'https://registry.npmjs.org').replace(/\/+$/, '') + '/';
 
 const STATE_BASE = path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'), 'dsh-auto-update');
-const STATE_DIR = PROFILE_NAME.toLowerCase() === 'desktop' ? STATE_BASE : path.join(STATE_BASE, 'profiles', PROFILE_NAME);
+const HOME_SCOPE = ISOLATED_HOME ? crypto.createHash('sha256').update(DSH_HOME.toLowerCase()).digest('hex').slice(0, 12) : '';
+const STATE_DIR = ISOLATED_HOME
+  ? path.join(STATE_BASE, 'homes', HOME_SCOPE, PROFILE_NAME.toLowerCase() === 'desktop' ? 'desktop' : PROFILE_NAME)
+  : PROFILE_NAME.toLowerCase() === 'desktop' ? STATE_BASE : path.join(STATE_BASE, 'profiles', PROFILE_NAME);
 const RUN_ID = crypto.randomUUID();
 const PACKAGE_FILE = path.join(PROFILE_DIR, 'package.json');
 const COMPAT_FILE = path.join(PROFILE_DIR, 'compatibility.json');
@@ -620,7 +626,10 @@ async function main() {
   }
   catch (e) {
     log(`FATAL ${e.stack || e}`);
-    setDoneStatus('本次自动更新已中止', `${String(e.message || e).slice(0, 110)}。详见更新日志。`, true);
+    // A probe home without a profile manifest must not surface a banner in the real desktop UI.
+    if (fs.existsSync(PACKAGE_FILE)) {
+      setDoneStatus('本次自动更新已中止', `${String(e.message || e).slice(0, 110)}。详见更新日志。`, true);
+    }
     process.exitCode = 1;
   } finally {
     try { releaseInstall?.(); } finally { release(); }

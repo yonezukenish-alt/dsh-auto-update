@@ -1,6 +1,6 @@
 {
   "name": "dsh-auto-update",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Unattended DSH Desktop auto-update for core and plugins with compatibility gating and in-app restart notices (Windows).",
   "keywords": [
     "dsh-plugin",

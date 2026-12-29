@@ -58,6 +58,8 @@ Remove-Item Env:\ELECTRON_RUN_AS_NODE
 
 Profiles sharing a desktop installation take turns updating it. For two minutes after an automatic restart, startup checks defer further changes. The compatibility check covers the active profile.
 
+A non-default `DSH_HOME` is treated as an isolated/probe environment: automatic startup checks are skipped, and manual runs keep their state under `homes/<hash>/` instead of the real desktop's folder, so they can never raise banners or overwrite locks in the normal desktop UI.
+
 ## License
 
 MIT
@@ -75,4 +77,4 @@ MIT
 - **插件更新**：只查精确版本依赖，跳过 `link:`、`file:`、Git 等来源。内置 pnpm 11 逐包安装，允许安装刚发布的版本。安装失败冷却 24 小时，核心下载或安装失败冷却 6 小时。
 - **联网范围**：向 npm 注册表查询包名，向桌面更新源发送生成的设备标识和版本。请只使用信任的插件。
 - **安装方式**：上架后可在市场搜索“自动更新”安装，或在插件管理里添加 `github:yonezukenish-alt/dsh-auto-update`，把 `yonezukenish-alt` 换成发布者的 GitHub 用户名。安装后重启一次 DSH 生效。
-- **数据位置**：`%LOCALAPPDATA%\dsh-auto-update` 下有日志、备份（保留 10 份）和安装包；非 desktop 使用其下的 `profiles/<名称>/`。找不到独立 Node 时会在基础目录的 `runtime/` 缓存内置 Node。共用一个安装目录的 profile 互斥更新，兼容检查只覆盖当前 profile。自动重启后两分钟内再次启动会推迟写入。可在设置中停用插件，或设置 `DSH_SKIP_UPDATE_CHECK=1` 后启动。
+- **数据位置**：`%LOCALAPPDATA%\dsh-auto-update` 下有日志、备份（保留 10 份）和安装包；非 desktop 使用其下的 `profiles/<名称>/`。找不到独立 Node 时会在基础目录的 `runtime/` 缓存内置 Node。共用一个安装目录的 profile 互斥更新，兼容检查只覆盖当前 profile。自动重启后两分钟内再次启动会推迟写入。非默认的 `DSH_HOME` 视为隔离/探针环境：跳过启动自动检查，手动运行的状态也单独放在 `homes/<hash>/` 下，不会往真实桌面的状态目录写横幅或锁。可在设置中停用插件，或设置 `DSH_SKIP_UPDATE_CHECK=1` 后启动。
